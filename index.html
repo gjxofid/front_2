@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rootfolio — 매달 들어오는 두 번째 월급</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+  /* ===== Design tokens ===== */
+  :root{
+    --bg:#0A0F0D; --surface:#141A17; --surface-2:#1B2320; --line:#26302C;
+    --text:#F2F4F3; --muted:#8A948F; --primary:#2FD47A; --accent:#F5C451; --danger:#F2555A;
+    --r-sm:8px; --r-md:16px; --r-lg:24px;
+    --fast:150ms; --base:300ms; --slow:600ms; --ease:cubic-bezier(0.16,1,0.3,1);
+    --font:"Pretendard","Noto Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+  .num{font-variant-numeric:tabular-nums}
+  a{color:inherit;text-decoration:none}
+  .container{width:min(1160px,92vw);margin-inline:auto}
+
+  /* ===== Header ===== */
+  .nav{position:fixed;inset:0 0 auto 0;z-index:50;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:rgba(10,15,13,.72);border-bottom:1px solid rgba(255,255,255,.06)}
+  .nav .container{display:flex;align-items:center;justify-content:space-between;height:60px}
+  .logo{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:-.02em}
+  .nav-links{display:flex;gap:28px;font-size:14px;color:var(--muted)}
+  .nav-links a{transition:color var(--fast)}
+  .nav-links a:hover{color:var(--text)}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 22px;border-radius:999px;font-weight:700;font-size:15px;transition:transform var(--fast),background var(--fast),border-color var(--fast);cursor:pointer;border:1px solid transparent}
+  .btn:hover{transform:translateY(-1px)}
+  .btn-primary{background:var(--primary);color:#05210F}
+  .btn-ghost{border-color:var(--line);color:var(--text)}
+  .btn-ghost:hover{border-color:var(--muted)}
+  .btn-sm{height:36px;padding:0 16px;font-size:14px}
+
+  /* ===== Hero ===== */
+  .hero{min-height:100vh;display:flex;align-items:center;padding:120px 0 80px;position:relative;overflow:hidden}
+  .hero::before{content:"";position:absolute;width:900px;height:900px;right:-300px;top:-200px;background:radial-gradient(closest-side,rgba(47,212,122,.16),transparent 70%);pointer-events:none}
+  .hero .container{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
+  .eyebrow{display:inline-block;font-size:13px;font-weight:700;color:var(--primary);background:rgba(47,212,122,.1);padding:6px 12px;border-radius:999px;margin-bottom:24px}
+  h1{font-size:clamp(40px,6.4vw,84px);line-height:1.08;letter-spacing:-.04em;font-weight:800}
+  h1 em{font-style:normal;color:var(--accent)}
+  .hero p.lead{margin:24px 0 36px;font-size:clamp(16px,1.6vw,20px);color:var(--muted);max-width:30em}
+  .hero .actions{display:flex;gap:12px;flex-wrap:wrap}
+
+  /* phone mockup */
+  .phone{width:300px;height:610px;margin-inline:auto;border-radius:48px;background:#050807;border:10px solid #1F2724;box-shadow:0 40px 80px rgba(0,0,0,.5),0 0 0 1px rgba(255,255,255,.04) inset;padding:22px 18px;position:relative}
+  .phone::before{content:"";position:absolute;top:10px;left:50%;transform:translateX(-50%);width:90px;height:24px;background:#000;border-radius:999px}
+  .screen{margin-top:30px;display:flex;flex-direction:column;gap:14px}
+  .screen .label{font-size:12px;color:var(--muted)}
+  .screen .big{font-size:34px;font-weight:800;letter-spacing:-.03em;color:var(--accent);line-height:1.1}
+  .screen .delta{font-size:12px;color:var(--primary);font-weight:700}
+  .bars{display:flex;align-items:flex-end;gap:5px;height:110px;padding:12px;background:var(--surface);border-radius:var(--r-md)}
+  .bars span{flex:1;background:linear-gradient(to top,rgba(47,212,122,.35),var(--primary));border-radius:4px 4px 2px 2px;transform-origin:bottom;transform:scaleY(0);transition:transform 900ms var(--ease)}
+  .loaded .bars span{transform:scaleY(1)}
+  .holding{display:flex;justify-content:space-between;align-items:center;background:var(--surface);border-radius:12px;padding:12px 14px;font-size:13px}
+  .holding b{font-weight:700}
+  .holding small{display:block;color:var(--muted);font-size:11px}
+  .holding .amt{color:var(--text);font-weight:700}
+
+  /* ===== Reveal ===== */
+  .reveal{opacity:0;transform:translateY(24px);transition:opacity var(--slow) var(--ease),transform var(--slow) var(--ease)}
+  .reveal.is-visible{opacity:1;transform:none}
+  .hero .reveal{transition-delay:var(--d,0ms)}
+
+  /* ===== Bridge section ===== */
+  .bridge{padding:160px 0;text-align:center}
+  .bridge h2{font-size:clamp(28px,4.4vw,56px);line-height:1.2;letter-spacing:-.03em;font-weight:800}
+  .bridge h2 span{color:var(--muted)}
+
+  /* ===== Scrolly (shared) ===== */
+  .scrolly{position:relative;height:320vh}
+  .sticky-inner{position:sticky;top:0;height:100vh;display:flex;align-items:center;overflow:hidden;padding-top:60px}
+  .section-kicker{font-size:13px;font-weight:700;color:var(--primary);letter-spacing:.04em;margin-bottom:12px}
+  .section-title{font-size:clamp(28px,3.6vw,48px);line-height:1.18;letter-spacing:-.03em;font-weight:800}
+
+  /* ===== Calendar (sticky) ===== */
+  .cal .container{display:grid;grid-template-columns:.9fr 1.1fr;gap:56px;align-items:center}
+  .steps{margin-top:36px;display:flex;flex-direction:column;gap:22px}
+  .step{border-left:2px solid var(--line);padding-left:18px;color:var(--muted);transition:color var(--base),border-color var(--base)}
+  .step b{display:block;font-size:18px;color:inherit;margin-bottom:4px}
+  .step p{font-size:14px}
+  .step.active{color:var(--text);border-color:var(--primary)}
+  .step.active p{color:var(--muted)}
+  .cal-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:24px}
+  .cal-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px}
+  .cal-head .t{font-weight:700}
+  .cal-head .total{font-size:13px;color:var(--muted)}
+  .cal-head .total b{font-size:22px;color:var(--accent);margin-left:6px}
+  .months{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .month{background:var(--surface-2);border-radius:12px;padding:12px;min-height:92px;display:flex;flex-direction:column;justify-content:space-between;opacity:.28;transform:scale(.96);transition:opacity var(--base) var(--ease),transform var(--base) var(--ease),box-shadow var(--base)}
+  .month.on{opacity:1;transform:none}
+  .month.low.on{box-shadow:0 0 0 1px rgba(242,85,90,.55) inset}
+  .month .m{font-size:12px;color:var(--muted)}
+  .dots{display:flex;gap:4px;flex-wrap:wrap;min-height:10px}
+  .dot{width:8px;height:8px;border-radius:50%}
+  .month .v{font-size:13px;font-weight:700}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin-top:16px;font-size:12px;color:var(--muted)}
+  .legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:middle}
+
+  /* ===== Growth (scrub) ===== */
+  .growth .container{display:flex;flex-direction:column;gap:20px}
+  .growth-top{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+  .stats{display:flex;gap:28px;flex-wrap:wrap}
+  .stat small{display:block;font-size:12px;color:var(--muted)}
+  .stat b{font-size:clamp(20px,2.4vw,30px);font-weight:800;letter-spacing:-.02em}
+  .stat.a b{color:var(--primary)}
+  .stat.b b{color:var(--muted)}
+  .stat.c b{color:var(--accent)}
+  .chart-wrap{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:20px 20px 12px}
+  .chart-wrap svg{width:100%;height:auto;max-height:calc(100vh - 420px);min-height:180px;display:block}
+  .axis text{fill:var(--muted);font-family:var(--font)}
+  .axis{font-size:12px}
+  .grid line{stroke:var(--line);stroke-width:1}
+  .line-a{fill:none;stroke:var(--primary);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+  .line-b{fill:none;stroke:var(--muted);stroke-width:2.5;stroke-dasharray:0;stroke-linecap:round;opacity:.8}
+  .area-a{fill:url(#gA)}
+  .chart-legend{display:flex;gap:18px;font-size:13px;color:var(--muted);padding:8px 4px 0}
+  .chart-legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle}
+  .note{font-size:12px;color:var(--muted)}
+  .year-badge{font-size:14px;color:var(--muted)}
+  .year-badge b{font-size:clamp(28px,3vw,40px);color:var(--text);font-weight:800;margin-right:2px}
+
+
+  /* ===== Section heading (non-sticky) ===== */
+  .sec{padding:160px 0 40px}
+  .sec-head{max-width:640px;margin-bottom:48px}
+  .sec-head p{color:var(--muted);margin-top:16px;font-size:17px}
+
+  /* ===== Bento ===== */
+  .bento{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:minmax(220px,auto);gap:16px;
+    grid-template-areas:"tax tax donut alert" "goal goal donut growth"}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:24px;display:flex;flex-direction:column;gap:14px;overflow:hidden;transition:border-color var(--base),transform var(--base) var(--ease)}
+  .card:hover{border-color:#34403B;transform:translateY(-2px)}
+  .card h3{font-size:18px;font-weight:700;letter-spacing:-.01em}
+  .card p{font-size:14px;color:var(--muted)}
+  .card .viz{margin-top:auto}
+  .c-tax{grid-area:tax}.c-donut{grid-area:donut}.c-alert{grid-area:alert}.c-goal{grid-area:goal}.c-growth{grid-area:growth}
+  .bento .reveal:nth-child(2){transition-delay:80ms}.bento .reveal:nth-child(3){transition-delay:160ms}
+  .bento .reveal:nth-child(4){transition-delay:240ms}.bento .reveal:nth-child(5){transition-delay:320ms}
+  /* tax */
+  .taxbar{display:flex;height:44px;border-radius:12px;overflow:hidden;background:var(--surface-2)}
+  .taxbar .net{background:var(--primary);width:0;transition:width 1s var(--ease) .2s}
+  .taxbar .tax{background:var(--danger);opacity:.8;width:0;transition:width 1s var(--ease) .5s}
+  .is-visible .taxbar .net{width:84.6%}.is-visible .taxbar .tax{width:15.4%}
+  .taxrow{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-top:10px}
+  .taxrow b{color:var(--text)}
+  /* donut */
+  .donut{width:100%;max-width:220px;margin:8px auto 0;display:block}
+  .donut circle.seg{fill:none;stroke-width:6;stroke-dasharray:0 100;transition:stroke-dasharray 1.1s var(--ease)}
+  .dlegend{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;font-size:12px;color:var(--muted)}
+  .dlegend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px;vertical-align:middle}
+  /* alert */
+  .toast{background:var(--surface-2);border-radius:14px;padding:12px 14px;display:flex;gap:10px;align-items:flex-start;font-size:13px;transform:translateY(16px);opacity:0;transition:all var(--slow) var(--ease) .3s}
+  .is-visible .toast{transform:none;opacity:1}
+  .toast .ic{width:28px;height:28px;border-radius:8px;background:rgba(245,196,81,.15);color:var(--accent);display:grid;place-items:center;flex:none;font-weight:800}
+  .toast small{display:block;color:var(--muted);font-size:11px}
+  /* goal */
+  .goalbar{height:12px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+  .goalbar span{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--primary),var(--accent));border-radius:inherit;transition:width 1.2s var(--ease) .2s}
+  .goalnums{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+  .goalnums b{font-size:28px;font-weight:800;color:var(--accent)}
+  .goalnums span{font-size:13px;color:var(--muted)}
+  /* growth spark */
+  .spark polyline{fill:none;stroke:var(--primary);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:300;stroke-dashoffset:300;transition:stroke-dashoffset 1.2s var(--ease) .2s}
+  .is-visible .spark polyline{stroke-dashoffset:0}
+  .bigpct{font-size:32px;font-weight:800;color:var(--primary);letter-spacing:-.02em}
+
+  /* ===== Calculator ===== */
+  .calc{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+  .calc-in,.calc-out{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:28px}
+  .field{margin-bottom:26px}
+  .field-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px}
+  .field label{font-size:14px;color:var(--muted)}
+  .field output{font-size:20px;font-weight:800}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:6px;border-radius:999px;background:linear-gradient(90deg,var(--primary) var(--fill,50%),var(--surface-2) var(--fill,50%));outline-offset:6px;cursor:pointer}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--text);border:4px solid var(--primary);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+  input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--text);border:4px solid var(--primary)}
+  input[type=range]:focus-visible{outline:2px solid var(--primary)}
+  .range-ends{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px}
+  .toggles{display:flex;flex-direction:column;gap:12px}
+  .toggle{display:flex;justify-content:space-between;align-items:center;font-size:14px;cursor:pointer}
+  .toggle input{position:absolute;opacity:0;width:1px;height:1px}
+  .switch{width:44px;height:26px;border-radius:999px;background:var(--surface-2);border:1px solid var(--line);position:relative;transition:background var(--base);flex:none}
+  .switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--muted);transition:transform var(--base) var(--ease),background var(--base)}
+  .toggle input:checked + .switch{background:rgba(47,212,122,.25);border-color:var(--primary)}
+  .toggle input:checked + .switch::after{transform:translateX(18px);background:var(--primary)}
+  .toggle input:focus-visible + .switch{outline:2px solid var(--primary);outline-offset:3px}
+  .calc-out{display:flex;flex-direction:column;gap:22px}
+  .select,.add-form select{background:var(--bg);border:1px solid var(--line);color:var(--text);font:inherit;font-size:15px;border-radius:10px;padding:10px 12px;width:100%}
+  .select:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  .out-main small{font-size:14px;color:var(--muted)}
+  .out-main .v{font-size:clamp(36px,4.6vw,56px);font-weight:800;color:var(--accent);letter-spacing:-.03em;line-height:1.1;margin-top:6px}
+  .out-main .sub{font-size:14px;color:var(--muted);margin-top:6px}
+  .out-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .out-grid div{background:var(--surface-2);border-radius:14px;padding:14px 16px}
+  .out-grid small{display:block;font-size:12px;color:var(--muted)}
+  .out-grid b{font-size:18px;font-weight:800}
+  .calc-note{font-size:12px;color:var(--muted);margin-top:auto}
+
+
+  /* ===== Security ===== */
+  .security{background:#060908;border-block:1px solid var(--line);margin-top:120px}
+  .security .sec{padding:140px 0 140px}
+  .sec-center{text-align:center;margin-inline:auto}
+  .canvs{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:56px}
+  .canv{border-radius:var(--r-lg);padding:28px;border:1px solid var(--line);background:var(--surface)}
+  .canv h3{font-size:16px;margin-bottom:18px;display:flex;align-items:center;gap:10px}
+  .canv h3 .badge{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:14px;font-weight:800}
+  .canv.yes h3 .badge{background:rgba(47,212,122,.15);color:var(--primary)}
+  .canv.no h3 .badge{background:rgba(242,85,90,.15);color:var(--danger)}
+  .canv ul{list-style:none;display:flex;flex-direction:column;gap:12px}
+  .canv li{display:flex;gap:10px;font-size:15px}
+  .canv li::before{flex:none;font-weight:800}
+  .canv.yes li::before{content:"✓";color:var(--primary)}
+  .canv.no li::before{content:"✕";color:var(--danger)}
+  .canv.no li{color:var(--muted)}
+  .flow{display:flex;align-items:center;justify-content:center;gap:0;margin-bottom:56px}
+  .node{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-md);padding:18px 20px;text-align:center;min-width:170px}
+  .node b{display:block;font-size:15px}
+  .node small{color:var(--muted);font-size:12px}
+  .node.hub{border-color:var(--primary);box-shadow:0 0 0 4px rgba(47,212,122,.08)}
+  .link{flex:1;max-width:220px;min-width:90px;position:relative;height:56px;display:flex;align-items:flex-end;justify-content:center}
+  .link::before{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:var(--primary);transform:scaleX(0);transform-origin:left;transition:transform 900ms var(--ease)}
+  .link::after{content:"";position:absolute;right:-1px;top:calc(50% - 5px);border:5px solid transparent;border-left:7px solid var(--primary);opacity:0;transition:opacity 200ms 900ms}
+  .link span{font-size:11px;color:var(--primary);white-space:nowrap;transform:translateY(-38px);opacity:0;transition:opacity var(--slow) 700ms}
+  .flow.is-visible .link::before{transform:scaleX(1)}
+  .flow.is-visible .link::after,.flow.is-visible .link span{opacity:1}
+  .flow.is-visible .link.l2::before{transition-delay:600ms}
+  .flow.is-visible .link.l2::after{transition-delay:1500ms}
+  .flow.is-visible .link.l2 span{transition-delay:1300ms}
+  .principles{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+  .principle{padding:24px;border-radius:var(--r-lg);background:var(--surface);border:1px solid var(--line)}
+  .principle .ic{width:40px;height:40px;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;margin-bottom:16px}
+  .principle h3{font-size:17px;margin-bottom:6px}
+  .principle p{font-size:14px;color:var(--muted)}
+  .sec-notice{margin-top:40px;text-align:center;font-size:13px;color:var(--muted)}
+
+
+  /* ===== Demo view ===== */
+  [hidden]{display:none!important}
+  .demo{min-height:100vh;padding:92px 0 64px}
+  .demo-bar{width:min(440px,92vw);margin:0 auto 14px;display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--muted)}
+  .demo-bar .tag{color:var(--accent);background:rgba(245,196,81,.12);padding:4px 10px;border-radius:999px;font-weight:700;font-size:12px}
+  .demo-bar a:hover{color:var(--text)}
+  .app{width:min(440px,92vw);margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:28px;overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.4)}
+  .app-tabs{display:grid;grid-template-columns:repeat(3,1fr);padding:6px;gap:4px;background:#0F1412;border-bottom:1px solid var(--line)}
+  .app-tabs button{background:none;border:0;color:var(--muted);font:inherit;font-size:14px;font-weight:700;padding:10px;border-radius:12px;cursor:pointer;transition:background var(--fast),color var(--fast)}
+  .app-tabs button[aria-selected="true"]{background:var(--surface-2);color:var(--text)}
+  .app-tabs button:focus-visible,.app button:focus-visible,.app input:focus-visible,.app select:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+  .app-body{padding:22px;min-height:520px}
+  .kpi small{font-size:13px;color:var(--muted)}
+  .kpi .big{font-size:38px;font-weight:800;color:var(--accent);letter-spacing:-.03em;line-height:1.15}
+  .kpi-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:18px 0}
+  .kpi-row div{background:var(--surface-2);border-radius:14px;padding:12px 14px}
+  .kpi-row small{display:block;font-size:12px;color:var(--muted)}
+  .kpi-row b{font-size:17px}
+  .app h4{font-size:14px;color:var(--muted);font-weight:500;margin:18px 0 10px}
+  .next-list{display:flex;flex-direction:column;gap:8px}
+  .next-item{display:flex;justify-content:space-between;align-items:center;background:var(--surface-2);border-radius:12px;padding:12px 14px;font-size:14px}
+  .next-item small{display:block;color:var(--muted);font-size:12px}
+  .empty{color:var(--muted);font-size:14px;text-align:center;padding:40px 10px;background:var(--surface-2);border-radius:14px}
+  .empty button{margin-top:14px}
+  .dmonths{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .dmonth{background:var(--surface-2);border:1px solid transparent;border-radius:12px;padding:10px;text-align:left;font:inherit;color:var(--text);cursor:pointer;min-height:76px;display:flex;flex-direction:column;justify-content:space-between;transition:border-color var(--fast)}
+  .dmonth:hover{border-color:#34403B}
+  .dmonth.sel{border-color:var(--primary)}
+  .dmonth.low{box-shadow:0 0 0 1px rgba(242,85,90,.55) inset}
+  .dmonth.zero{opacity:.45}
+  .dmonth .m{font-size:12px;color:var(--muted)}
+  .dmonth .v{font-size:13px;font-weight:700}
+  .month-detail{margin-top:14px;background:var(--surface-2);border-radius:14px;padding:14px;font-size:14px}
+  .month-detail .row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)}
+  .month-detail .row:last-child{border:0}
+  .hold-list{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+  .hold{display:flex;align-items:center;gap:12px;background:var(--surface-2);border-radius:12px;padding:12px 14px}
+  .hold .sw{width:10px;height:10px;border-radius:50%;flex:none}
+  .hold .info{flex:1;min-width:0}
+  .hold .info b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hold .info small{color:var(--muted);font-size:12px}
+  .hold .amt{font-size:14px;font-weight:700}
+  .icon-btn{background:none;border:0;color:var(--muted);cursor:pointer;width:32px;height:32px;border-radius:8px;font-size:16px}
+  .icon-btn:hover{background:rgba(242,85,90,.12);color:var(--danger)}
+  .add-form{background:var(--surface-2);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:12px}
+  .add-form label{font-size:13px;color:var(--muted);display:flex;flex-direction:column;gap:6px}
+  .add-form input,.add-form select{background:var(--bg);border:1px solid var(--line);color:var(--text);font:inherit;font-size:15px;border-radius:10px;padding:10px 12px;width:100%}
+  .add-form input[aria-invalid="true"]{border-color:var(--danger)}
+  .add-form .err{color:var(--danger);font-size:12px;min-height:0}
+  .form-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 14px}
+  .chip{background:none;border:1px dashed var(--line);color:var(--muted);font:inherit;font-size:12px;padding:6px 10px;border-radius:999px;cursor:pointer}
+  .chip:hover{border-color:var(--primary);color:var(--primary)}
+  .app-foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:14px 22px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+  .link-btn{background:none;border:0;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+  .link-btn:hover{color:var(--text)}
+  .toast-msg{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(20px);background:var(--text);color:var(--bg);font-weight:700;font-size:14px;padding:10px 18px;border-radius:999px;opacity:0;transition:all var(--base) var(--ease);pointer-events:none;z-index:60}
+  .toast-msg.show{opacity:1;transform:translateX(-50%)}
+
+
+  /* ===== FAQ ===== */
+  .faq{max-width:820px;margin-inline:auto;border-top:1px solid var(--line)}
+  .faq-item{border-bottom:1px solid var(--line)}
+  .faq-q{width:100%;display:flex;justify-content:space-between;align-items:center;gap:16px;background:none;border:0;color:var(--text);font:inherit;font-size:clamp(16px,1.6vw,19px);font-weight:700;text-align:left;padding:24px 4px;cursor:pointer}
+  .faq-q:hover{color:var(--primary)}
+  .faq-q:focus-visible{outline:2px solid var(--primary);outline-offset:4px;border-radius:8px}
+  .faq-q .pm{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--line);position:relative;transition:transform var(--base) var(--ease),border-color var(--base)}
+  .faq-q .pm::before,.faq-q .pm::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:2px;background:currentColor;transform:translate(-50%,-50%)}
+  .faq-q .pm::after{transform:translate(-50%,-50%) rotate(90deg);transition:transform var(--base) var(--ease)}
+  .faq-q[aria-expanded="true"] .pm{border-color:var(--primary);color:var(--primary)}
+  .faq-q[aria-expanded="true"] .pm::after{transform:translate(-50%,-50%) rotate(0deg)}
+  .faq-a{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows var(--base) var(--ease),visibility 0s var(--base)}
+  .faq-a.open{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows var(--base) var(--ease),visibility 0s}
+  .faq-a > div{overflow:hidden}
+  .faq-a .in{padding:0 4px 24px;color:var(--muted);font-size:15px;line-height:1.75}
+  .faq-a .in p + p,.faq-a .in p + table,.faq-a .in table + p{margin-top:10px}
+  .faq-a a{color:var(--primary);text-decoration:underline;text-underline-offset:3px}
+  .faq-table{border-collapse:collapse;font-size:14px;min-width:280px}
+  .faq-table th,.faq-table td{padding:6px 14px 6px 0;text-align:left;border-bottom:1px solid var(--line)}
+  .faq-table th{color:var(--text);font-weight:700}
+  .faq-table td:last-child{color:var(--text);font-weight:700}
+
+  /* ===== End ===== */
+  .end{padding:140px 0 120px;text-align:center}
+  .end h2{font-size:clamp(30px,4.6vw,60px);letter-spacing:-.03em;line-height:1.15;font-weight:800;margin-bottom:28px}
+  footer{border-top:1px solid var(--line);padding:32px 0 48px;font-size:12px;color:var(--muted)}
+  footer .container{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+
+  /* ===== Responsive ===== */
+  @media (max-width:860px){
+    .nav-links{display:none}
+    .hero .container,.cal .container{grid-template-columns:1fr}
+    .hero{padding-top:100px}
+    .phone{transform:scale(.82);transform-origin:top center;margin-bottom:-110px}
+    .cal .container{gap:20px}
+    .steps{margin-top:16px;gap:10px}
+    .step p{display:none}
+    .step b{font-size:15px;margin:0}
+    .cal-card{padding:16px}
+    .months{gap:6px}
+    .month{min-height:64px;padding:8px}
+    .month .v{font-size:11px}
+    .legend{display:none}
+    .growth-top{flex-direction:column;align-items:flex-start}
+    .stats{gap:16px}
+    .sec{padding:110px 0 20px}
+    .bento{grid-template-columns:1fr;grid-template-areas:"tax" "goal" "donut" "alert" "growth";grid-auto-rows:auto}
+    .calc{grid-template-columns:1fr}
+    .calc-in,.calc-out{padding:20px}
+    .canvs,.principles{grid-template-columns:1fr}
+    .security .sec{padding:100px 0}
+    .flow{flex-direction:column}
+    .node{width:100%}
+    .link{width:2px;height:64px;max-width:none;min-width:0;flex:none;align-items:center;justify-content:flex-start}
+    .link::before{left:0;right:auto;top:0;bottom:0;width:2px;height:auto;transform:scaleY(0);transform-origin:top}
+    .flow.is-visible .link::before{transform:scaleY(1)}
+    .link::after{right:auto;left:-4px;top:auto;bottom:-2px;border:5px solid transparent;border-top:7px solid var(--primary)}
+    .link span{transform:translateX(14px);position:absolute;left:0}
+  }
+
+  /* ===== Reduced motion ===== */
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *,*::before,*::after{transition:none!important;animation:none!important}
+    .reveal{opacity:1;transform:none}
+  }
+  .reduced .scrolly{height:auto}
+  .reduced .sticky-inner{position:relative;height:auto;min-height:100vh;padding:120px 0}
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="container">
+    <a class="logo" href="#top" aria-label="Rootfolio 홈">
+      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9m0 0c0 4-3 5-6 9m6-9c0 4 3 5 6 9m-6-9c0 3-1 6-1 9" stroke="#2FD47A" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+      Rootfolio
+    </a>
+    <nav class="nav-links" aria-label="주요 메뉴">
+      <a href="#calendar">배당 캘린더</a>
+      <a href="#growth">성장 시뮬레이션</a>
+      <a href="#features">기능</a>
+      <a href="#calculator">배당 계산기</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn btn-primary btn-sm" href="#demo">웹에서 체험</a>
+  </div>
+</header>
+
+<main id="top">
+  <!-- 1. HERO -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="container">
+      <div>
+        <span class="eyebrow reveal" style="--d:0ms">배당 투자 관리 앱</span>
+        <h1 id="hero-title" class="reveal" style="--d:80ms">매달 들어오는<br><em>두 번째 월급</em></h1>
+        <p class="lead reveal" style="--d:160ms">흩어진 배당일과 금액을 한 곳에서. Rootfolio는 내 배당이 언제, 얼마나 들어오는지 보여주고 재투자로 어떻게 자라는지 계산해 줍니다.</p>
+        <div class="actions reveal" style="--d:240ms">
+          <a class="btn btn-primary" href="#demo">웹에서 체험하기</a>
+          <a class="btn btn-ghost" href="#calendar">어떻게 작동하나요 ↓</a>
+        </div>
+      </div>
+      <div class="reveal" style="--d:200ms">
+        <div class="phone" role="img" aria-label="Rootfolio 앱 화면 예시: 3월 예상 배당 227,500원">
+          <div class="screen">
+            <div>
+              <div class="label">3월 예상 배당 (세전)</div>
+              <div class="big num">₩<span id="heroCount">0</span></div>
+              <div class="delta">▲ 지난달보다 128,000원 더</div>
+            </div>
+            <div class="bars" id="heroBars" aria-hidden="true"></div>
+            <div class="holding"><div><b>배당주 A</b><small>3·6·9·12월 지급</small></div><span class="amt num">₩186,000</span></div>
+            <div class="holding"><div><b>월배당 ETF B</b><small>매월 지급</small></div><span class="amt num">₩41,500</span></div>
+            <div class="holding" style="opacity:.55"><div><b>리츠 C</b><small>다음 지급 4월</small></div><span class="amt num">₩130,300</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BRIDGE -->
+  <section class="bridge">
+    <div class="container">
+      <h2 class="reveal">종목마다 다른 배당일,<br><span>매번 헷갈리셨죠?</span></h2>
+    </div>
+  </section>
+
+  <!-- 3. CALENDAR (sticky) -->
+  <section class="scrolly cal" id="calendar" aria-labelledby="cal-title">
+    <div class="sticky-inner">
+      <div class="container">
+        <div>
+          <div class="section-kicker">배당 캘린더</div>
+          <h2 class="section-title" id="cal-title">1년 치 배당을<br>한 화면에.</h2>
+          <div class="steps">
+            <div class="step" data-step="0"><b>① 보유 종목을 추가하면</b><p>종목별 지급 월을 자동으로 불러옵니다.</p></div>
+            <div class="step" data-step="1"><b>② 매달 들어올 금액이 채워지고</b><p>월별 예상 배당과 연간 합계를 바로 확인합니다.</p></div>
+            <div class="step" data-step="2"><b>③ 비어 있는 달까지 보입니다</b><p>배당이 적은 달을 표시해 다음 종목 선택을 돕습니다.</p></div>
+          </div>
+        </div>
+        <div class="cal-card">
+          <div class="cal-head">
+            <span class="t">2027 배당 캘린더</span>
+            <span class="total">연간 예상 (세전)<b class="num" id="calTotal">₩0</b></span>
+          </div>
+          <div class="months" id="months"></div>
+          <div class="legend" id="legend"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. GROWTH (scrub) -->
+  <section class="scrolly growth" id="growth" aria-labelledby="growth-title">
+    <div class="sticky-inner">
+      <div class="container">
+        <div class="growth-top">
+          <div>
+            <div class="section-kicker">성장 시뮬레이션</div>
+            <h2 class="section-title" id="growth-title">재투자한 배당은<br>시간이 키웁니다.</h2>
+          </div>
+          <div class="year-badge num"><b id="yearNow">0</b>년차</div>
+        </div>
+        <div class="stats">
+          <div class="stat a"><small>배당 재투자</small><b class="num" id="valA">0원</b></div>
+          <div class="stat b"><small>재투자 안 함 (원금)</small><b class="num" id="valB">0원</b></div>
+          <div class="stat c"><small>재투자 시 월 배당</small><b class="num" id="valC">0원</b></div>
+        </div>
+        <div class="chart-wrap">
+          <svg id="chart" viewBox="0 0 900 380" role="img" aria-labelledby="chartDesc">
+            <desc id="chartDesc">매월 50만 원을 20년간 적립할 때 배당 재투자 여부에 따른 누적 자산 비교. 20년 후 재투자 약 1억 8천만 원, 재투자 안 함 1억 2천만 원 (가정치).</desc>
+            <defs>
+              <linearGradient id="gA" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0" stop-color="#2FD47A" stop-opacity=".28"/>
+                <stop offset="1" stop-color="#2FD47A" stop-opacity="0"/>
+              </linearGradient>
+              <clipPath id="reveal-clip"><rect id="clipRect" x="0" y="0" width="0" height="380"/></clipPath>
+            </defs>
+            <g class="grid" id="gridY"></g>
+            <g class="axis" id="axisY"></g>
+            <g class="axis" id="axisX"></g>
+            <path class="area-a" id="areaA" clip-path="url(#reveal-clip)"/>
+            <path class="line-b" id="lineB"/>
+            <path class="line-a" id="lineA"/>
+            <circle id="headA" r="6" fill="#2FD47A" stroke="#0A0F0D" stroke-width="3"/>
+          </svg>
+          <div class="chart-legend">
+            <span><i style="background:var(--primary)"></i>배당 재투자</span>
+            <span><i style="background:var(--muted)"></i>재투자 안 함 (배당은 현금 인출)</span>
+          </div>
+        </div>
+        <p class="note">가정: 매월 50만 원 적립, 배당수익률 연 4%(월 환산), 주가 변동·세금·수수료 미반영. 실제 수익을 보장하지 않는 예시입니다.</p>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- 5. FEATURES (bento) -->
+  <section class="sec" id="features" aria-labelledby="feat-title">
+    <div class="container">
+      <div class="sec-head reveal">
+        <div class="section-kicker">핵심 기능</div>
+        <h2 class="section-title" id="feat-title">배당 투자에 필요한 건<br>전부 한 앱에.</h2>
+      </div>
+      <div class="bento">
+        <article class="card c-tax reveal">
+          <h3>국가별 원천징수 자동 계산</h3>
+          <p>종목의 국가에 맞는 세율을 적용해 실제 입금액으로 보여줍니다. 국내 15.4% · 미국 15% · 중국 14.4%</p>
+          <div class="viz">
+            <div class="taxbar" role="img" aria-label="세전 10만 원 중 세후 8만 4,600원, 세금 1만 5,400원"><span class="net"></span><span class="tax"></span></div>
+            <div class="taxrow num"><span>국내 주식 세전 <b>₩100,000</b></span><span>세금 <b style="color:var(--danger)">₩15,400</b></span><span>실수령 <b style="color:var(--primary)">₩84,600</b></span></div>
+          </div>
+        </article>
+        <article class="card c-donut reveal">
+          <h3>포트폴리오 분석</h3>
+          <p>업종별 비중을 보고 한쪽으로 쏠린 위험을 확인합니다.</p>
+          <svg class="donut viz" viewBox="0 0 42 42" role="img" aria-label="업종 비중: 리츠 30%, 금융 25%, 통신 20%, 에너지 15%, 기타 10%">
+            <circle cx="21" cy="21" r="15.9155" fill="none" stroke="#1B2320" stroke-width="6" pathLength="100"/>
+            <g id="donutSegs" transform="rotate(-90 21 21)"></g>
+          </svg>
+          <div class="dlegend" id="donutLegend"></div>
+        </article>
+        <article class="card c-alert reveal">
+          <h3>배당 알림</h3>
+          <p>지급일 전에 미리 알려드려요.</p>
+          <div class="viz">
+            <div class="toast"><span class="ic">₩</span><div><b>리츠 C 배당 입금 예정</b><small class="num">4월 15일 · ₩130,300</small></div></div>
+          </div>
+        </article>
+        <article class="card c-goal reveal">
+          <h3>월 배당 목표</h3>
+          <p>목표 대비 지금 어디쯤 왔는지 한눈에 확인합니다.</p>
+          <div class="viz">
+            <div class="goalnums num"><b id="goalNow">₩0</b><span>목표 월 ₩1,000,000</span></div>
+            <div class="goalbar" role="progressbar" aria-label="월 배당 목표 달성률" aria-valuemin="0" aria-valuemax="100" id="goalBar"><span></span></div>
+          </div>
+        </article>
+        <article class="card c-growth reveal">
+          <h3>배당 성장 추적</h3>
+          <div class="bigpct num">+6.2%</div>
+          <p>최근 1년 배당 증가율</p>
+          <svg class="spark viz" viewBox="0 0 200 60" aria-hidden="true"><polyline points="4,52 34,46 64,48 94,36 124,32 154,22 196,10"/></svg>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. CALCULATOR -->
+  <section class="sec" id="calculator" aria-labelledby="calc-title">
+    <div class="container">
+      <div class="sec-head reveal">
+        <div class="section-kicker">배당 계산기</div>
+        <h2 class="section-title" id="calc-title">나의 두 번째 월급,<br>직접 계산해 보세요.</h2>
+        <p>기본값은 위 성장 시뮬레이션과 같은 조건입니다.</p>
+      </div>
+      <form class="calc reveal" id="calcForm" onsubmit="return false">
+        <div class="calc-in">
+          <div class="field">
+            <div class="field-top"><label for="inMonthly">매월 투자금</label><output for="inMonthly" id="oMonthly" class="num"></output></div>
+            <input type="range" id="inMonthly" min="100000" max="3000000" step="100000" value="500000">
+            <div class="range-ends"><span>10만원</span><span>300만원</span></div>
+          </div>
+          <div class="field">
+            <div class="field-top"><label for="inYield">배당수익률 (연)</label><output for="inYield" id="oYield" class="num"></output></div>
+            <input type="range" id="inYield" min="2" max="8" step="0.5" value="4">
+            <div class="range-ends"><span>2%</span><span>8%</span></div>
+          </div>
+          <div class="field">
+            <div class="field-top"><label for="inYears">투자 기간</label><output for="inYears" id="oYears" class="num"></output></div>
+            <input type="range" id="inYears" min="5" max="30" step="1" value="20">
+            <div class="range-ends"><span>5년</span><span>30년</span></div>
+          </div>
+          <div class="toggles">
+            <label class="toggle"><span>배당 재투자</span><input type="checkbox" id="inReinvest" checked><span class="switch" aria-hidden="true"></span></label>
+          </div>
+          <div class="field" style="margin:20px 0 0">
+            <div class="field-top"><label for="inTax">세금 반영</label></div>
+            <select id="inTax" class="select">
+              <option value="none" selected>반영 안 함 (세전)</option>
+              <option value="KR">국내 주식 · 15.4%</option>
+              <option value="US">미국 주식 · 15%</option>
+              <option value="JP">일본 주식 · 15.315%</option>
+              <option value="CN">중국 주식 · 14.4%</option>
+              <option value="SG">현지 원천징수 없는 국가 · 15.4%</option>
+            </select>
+          </div>
+        </div>
+        <div class="calc-out" aria-live="polite">
+          <div class="out-main">
+            <small id="oPeriodLabel">20년 후 예상 월 배당 (실수령)</small>
+            <div class="v num" id="oMonthlyDiv">0원</div>
+            <div class="sub" id="oSub"></div>
+          </div>
+          <div class="out-grid">
+            <div><small>총 투자 원금</small><b class="num" id="oPrincipal">0원</b></div>
+            <div><small>예상 자산</small><b class="num" id="oAsset">0원</b></div>
+            <div><small>누적 받은 배당 (실수령)</small><b class="num" id="oCumDiv">0원</b></div>
+            <div><small>목표 월 100만원까지</small><b class="num" id="oGoal">-</b></div>
+          </div>
+          <p class="calc-note">가정: 배당수익률 일정, 주가 변동·수수료·환율 미반영, 배당은 매월 균등 지급으로 단순화. 세금은 국가별 원천징수만 반영하며 금융소득종합과세(연 2,000만 원 초과)는 반영하지 않습니다. 실제 수익을 보장하지 않는 예시입니다.</p>
+        </div>
+      </form>
+    </div>
+  </section>
+
+
+  <!-- 7. SECURITY -->
+  <section class="security" id="security" aria-labelledby="sec-title">
+    <div class="sec">
+      <div class="container">
+        <div class="sec-head sec-center reveal">
+          <div class="section-kicker">신뢰 · 보안</div>
+          <h2 class="section-title" id="sec-title">보기만 합니다.<br>절대 움직이지 않습니다.</h2>
+          <p>Rootfolio는 조회 전용입니다. 내 돈을 사고팔거나 옮길 권한 자체가 없습니다.</p>
+        </div>
+        <div class="canvs">
+          <div class="canv yes reveal">
+            <h3><span class="badge">✓</span>Rootfolio가 하는 것</h3>
+            <ul><li>보유 종목과 배당 내역 조회</li><li>배당 일정·금액 계산</li><li>지급일 알림 발송</li></ul>
+          </div>
+          <div class="canv no reveal">
+            <h3><span class="badge">✕</span>Rootfolio가 할 수 없는 것</h3>
+            <ul><li>주식 매수·매도</li><li>출금·이체</li><li>증권사 비밀번호 저장</li></ul>
+          </div>
+        </div>
+        <div class="flow reveal" role="img" aria-label="데이터 흐름: 증권사에서 읽기 전용으로 암호화되어 Rootfolio로, Rootfolio에서 요약과 알림만 내 휴대폰으로 전달">
+          <div class="node"><b>증권사</b><small>보유 내역</small></div>
+          <div class="link"><span>읽기 전용 · 암호화</span></div>
+          <div class="node hub"><b>Rootfolio</b><small>배당 계산</small></div>
+          <div class="link l2"><span>요약 · 알림만</span></div>
+          <div class="node"><b>내 휴대폰</b><small>앱 화면</small></div>
+        </div>
+        <div class="principles">
+          <div class="principle reveal">
+            <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2FD47A" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></div>
+            <h3>최소 수집</h3><p>배당 계산에 필요한 종목과 수량만 가져옵니다.</p>
+          </div>
+          <div class="principle reveal">
+            <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2FD47A" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></div>
+            <h3>암호화 저장</h3><p>저장된 데이터와 통신 구간을 모두 암호화합니다.</p>
+          </div>
+          <div class="principle reveal">
+            <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2FD47A" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></div>
+            <h3>언제든 삭제</h3><p>연동 해제와 데이터 삭제를 한 번에 할 수 있습니다.</p>
+          </div>
+        </div>
+        <p class="sec-notice">Rootfolio는 포트폴리오용 가상 서비스로, 실제 금융 데이터와 연동되지 않습니다.</p>
+      </div>
+    </div>
+  </section>
+
+
+  <!-- 8. FAQ -->
+  <section class="sec" id="faq" aria-labelledby="faq-title">
+    <div class="container">
+      <div class="sec-head sec-center reveal">
+        <div class="section-kicker">자주 묻는 질문</div>
+        <h2 class="section-title" id="faq-title">궁금한 점이 있나요?</h2>
+      </div>
+      <div class="faq reveal">
+        <div class="faq-item">
+          <h3><button class="faq-q" id="faq-q1" aria-expanded="false" aria-controls="faq-a1">정말 무료인가요?<span class="pm" aria-hidden="true"></span></button></h3>
+          <div class="faq-a" id="faq-a1" role="region" aria-labelledby="faq-q1"><div><div class="in"><p>네. 웹 체험판은 가입 없이 무료로 쓸 수 있습니다. Rootfolio는 포트폴리오용 가상 서비스라서 결제 기능이 없습니다.</p><p><a href="#demo">웹 체험판 바로 열기 →</a></p></div></div></div>
+        </div>
+        <div class="faq-item">
+          <h3><button class="faq-q" id="faq-q2" aria-expanded="false" aria-controls="faq-a2">내 데이터는 어디에 저장되나요?<span class="pm" aria-hidden="true"></span></button></h3>
+          <div class="faq-a" id="faq-a2" role="region" aria-labelledby="faq-q2"><div><div class="in"><p>입력한 종목은 지금 쓰는 브라우저 안에만 저장되고, 어떤 서버로도 전송되지 않습니다.</p><p>그래서 다른 기기에서는 보이지 않고, 브라우저 데이터를 지우면 함께 사라집니다. 체험판 하단의 "모두 삭제"로 언제든 직접 지울 수 있습니다.</p></div></div></div>
+        </div>
+        <div class="faq-item">
+          <h3><button class="faq-q" id="faq-q3" aria-expanded="false" aria-controls="faq-a3">해외 주식 배당 세금도 계산되나요?<span class="pm" aria-hidden="true"></span></button></h3>
+          <div class="faq-a" id="faq-a3" role="region" aria-labelledby="faq-q3"><div><div class="in"><p>네. 종목의 본사 국가에 맞춰 원천징수 세율을 자동으로 적용합니다. 현지 세율이 국내 소득세 14%보다 낮으면 차액과 지방소득세(차액의 10%)를 국내에서 추가로 뗍니다.</p><table class="faq-table num"><thead><tr><th scope="col">국가</th><th scope="col">현지</th><th scope="col">국내 추가</th><th scope="col">합계</th></tr></thead><tbody><tr><td>한국</td><td>-</td><td>15.4%</td><td>15.4%</td></tr><tr><td>미국</td><td>15%</td><td>0%</td><td>15%</td></tr><tr><td>일본</td><td>15.315%</td><td>0%</td><td>15.315%</td></tr><tr><td>중국</td><td>10%</td><td>4.4%</td><td>14.4%</td></tr><tr><td>싱가포르 등</td><td>0%</td><td>15.4%</td><td>15.4%</td></tr></tbody></table><p>세율은 상장된 시장이 아니라 회사의 본사 국가를 기준으로 합니다.</p></div></div></div>
+        </div>
+        <div class="faq-item">
+          <h3><button class="faq-q" id="faq-q4" aria-expanded="false" aria-controls="faq-a4">배당이 많으면 세금이 더 나오지 않나요?<span class="pm" aria-hidden="true"></span></button></h3>
+          <div class="faq-a" id="faq-a4" role="region" aria-labelledby="faq-q4"><div><div class="in"><p>맞습니다. 이자와 배당을 합친 금융소득이 연 2,000만 원을 넘으면 초과분은 다른 소득과 합산해 종합과세됩니다. Rootfolio의 계산은 원천징수까지만 반영하므로, 이 경우 실제 세금은 더 많을 수 있습니다.</p><p>외국납부세액공제, ISA·연금계좌 같은 절세 제도도 반영하지 않습니다.</p></div></div></div>
+        </div>
+        <div class="faq-item">
+          <h3><button class="faq-q" id="faq-q5" aria-expanded="false" aria-controls="faq-a5">계산 결과를 그대로 믿어도 되나요?<span class="pm" aria-hidden="true"></span></button></h3>
+          <div class="faq-a" id="faq-a5" role="region" aria-labelledby="faq-q5"><div><div class="in"><p>참고용으로만 봐 주세요. 시뮬레이션과 계산기는 배당수익률이 일정하고, 주가·환율·수수료가 변하지 않는다고 가정한 단순 모델입니다. 실제 수익을 보장하지 않으며 투자 권유가 아닙니다.</p></div></div></div>
+        </div>
+        <div class="faq-item">
+          <h3><button class="faq-q" id="faq-q6" aria-expanded="false" aria-controls="faq-a6">실제 증권사 계좌와 연동되나요?<span class="pm" aria-hidden="true"></span></button></h3>
+          <div class="faq-a" id="faq-a6" role="region" aria-labelledby="faq-q6"><div><div class="in"><p>아니요. 가상 서비스라서 실제 금융 데이터와 연동되지 않습니다. 체험판의 종목과 금액은 직접 입력하거나 예시 데이터를 사용합니다.</p><p>실제 서비스라면 여러 금융기관 데이터를 모아 보여주기 위해 마이데이터 사업자 허가가 필요합니다.</p></div></div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- END -->
+  <section class="end" id="start">
+    <div class="container">
+      <h2 class="reveal">오늘 심은 배당이<br>내일의 월급이 됩니다.</h2>
+      <a class="btn btn-primary reveal" href="#demo">웹에서 체험하기 →</a>
+      <p class="note" style="margin-top:16px">설치 없이 브라우저에서 바로 · 가상 데이터로 동작</p>
+    </div>
+  </section>
+</main>
+
+<section class="demo" id="demo-view" hidden aria-labelledby="demo-title">
+  <div class="demo-bar">
+    <a href="#top">← 홈페이지로</a>
+    <span class="tag">체험판 · 가상 데이터</span>
+  </div>
+  <div class="app">
+    <h2 id="demo-title" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Rootfolio 웹 체험판</h2>
+    <div class="app-tabs" role="tablist" aria-label="체험판 메뉴">
+      <button role="tab" id="tab-home" aria-controls="panel-home" aria-selected="true">홈</button>
+      <button role="tab" id="tab-cal" aria-controls="panel-cal" aria-selected="false" tabindex="-1">캘린더</button>
+      <button role="tab" id="tab-hold" aria-controls="panel-hold" aria-selected="false" tabindex="-1">종목</button>
+    </div>
+    <div class="app-body">
+      <div role="tabpanel" id="panel-home" aria-labelledby="tab-home"></div>
+      <div role="tabpanel" id="panel-cal" aria-labelledby="tab-cal" hidden></div>
+      <div role="tabpanel" id="panel-hold" aria-labelledby="tab-hold" hidden>
+        <div class="hold-list" id="holdList"></div>
+        <h4>종목 추가</h4>
+        <div class="chips" id="presetChips" aria-label="예시 종목 빠르게 추가"></div>
+        <form class="add-form" id="addForm" novalidate>
+          <label>종목 이름
+            <input id="fName" maxlength="20" autocomplete="off" placeholder="예: 배당주 E" aria-describedby="eName">
+            <span class="err" id="eName" role="alert"></span>
+          </label>
+          <div class="form-row">
+            <label>국가 (본사 기준)
+              <select id="fCountry">
+                <option value="KR" selected>한국 · 15.4%</option>
+                <option value="US">미국 · 15%</option>
+                <option value="JP">일본 · 15.315%</option>
+                <option value="CN">중국 · 14.4%</option>
+                <option value="SG">싱가포르 · 15.4%</option>
+              </select>
+            </label>
+            <label>지급 주기
+              <select id="fFreq">
+                <option value="m">매월</option>
+                <option value="q1">분기 (1·4·7·10월)</option>
+                <option value="q2">분기 (2·5·8·11월)</option>
+                <option value="q3" selected>분기 (3·6·9·12월)</option>
+                <option value="h">반기 (6·12월)</option>
+                <option value="y">연 1회</option>
+              </select>
+            </label>
+            <label id="fMonthWrap" hidden>지급 월
+              <select id="fMonth"></select>
+            </label>
+          </div>
+          <label>1회 지급액 (세전, 원화 기준)
+            <input id="fAmt" inputmode="numeric" placeholder="예: 50,000" aria-describedby="eAmt">
+            <span class="err" id="eAmt" role="alert"></span>
+          </label>
+          <button class="btn btn-primary" type="submit">추가하기</button>
+        </form>
+      </div>
+    </div>
+    <div class="app-foot">
+      <span id="storeNote">데이터는 이 브라우저에만 저장됩니다</span>
+      <span><button class="link-btn" id="resetSample">예시로 초기화</button> · <button class="link-btn" id="clearAll">모두 삭제</button></span>
+    </div>
+  </div>
+</section>
+<div class="toast-msg" id="toastMsg" role="status" aria-live="polite"></div>
+
+<footer>
+  <div class="container">
+    <span>© 2026 Rootfolio (가상 회사)</span>
+    <span>본 사이트는 포트폴리오용 가상 서비스이며 투자 권유가 아닙니다. 모든 수치는 예시입니다.</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (reduced) document.documentElement.classList.add("reduced");
+
+  var clamp = function(v,a,b){ return Math.min(b, Math.max(a, v)); };
+  var won = function(n){ return Math.round(n).toLocaleString("ko-KR"); };
+  function korMoney(n){
+    n = Math.round(n);
+    var eok = Math.floor(n / 1e8), man = Math.round((n % 1e8) / 1e4);
+    if (man === 10000) { eok += 1; man = 0; }
+    if (eok > 0) return eok + "억 " + (man ? man.toLocaleString("ko-KR") + "만원" : "원");
+    if (man > 0) return man.toLocaleString("ko-KR") + "만원";
+    return won(n) + "원";
+  }
+
+  /* ---------- Reveal ---------- */
+  var reveals = document.querySelectorAll(".reveal");
+  if (reduced || !("IntersectionObserver" in window)) {
+    reveals.forEach(function(el){ el.classList.add("is-visible"); });
+  } else {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){
+        if (e.isIntersecting) { e.target.classList.add("is-visible"); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.2, rootMargin: "0px 0px -8% 0px" });
+    reveals.forEach(function(el){ io.observe(el); });
+  }
+
+  /* ---------- Hero: bars + count-up ---------- */
+  var barH = [38,52,44,61,48,70,55,66,58,80,72,100];
+  var barsEl = document.getElementById("heroBars");
+  barH.forEach(function(h,i){
+    var s = document.createElement("span");
+    s.style.height = h + "%";
+    s.style.transitionDelay = (300 + i*45) + "ms";
+    barsEl.appendChild(s);
+  });
+  var HERO_TARGET = 227500; // March = A 186,000 + B 41,500 (matches calendar)
+  var heroCount = document.getElementById("heroCount");
+  function countUp(el, target, dur, prefix){
+    prefix = prefix || "";
+    if (reduced) { el.textContent = prefix + won(target); return; }
+    var start = null;
+    function tick(t){
+      if (start === null) start = t;
+      var p = clamp((t - start) / dur, 0, 1);
+      var e = 1 - Math.pow(1 - p, 3);
+      el.textContent = prefix + won(target * e);
+      if (p < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+  window.addEventListener("load", function(){
+    document.body.classList.add("loaded");
+    setTimeout(function(){ countUp(heroCount, HERO_TARGET, 1600); }, reduced ? 0 : 350);
+  });
+
+  /* ---------- Calendar data (fictional) ---------- */
+  var holdings = [
+    { name:"배당주 A",    color:"#2FD47A", months:[3,6,9,12],        amount:186000, country:"KR" },
+    { name:"월배당 ETF B", color:"#F5C451", months:[1,2,3,4,5,6,7,8,9,10,11,12], amount:41500, country:"KR" },
+    { name:"리츠 C",      color:"#6EA8FE", months:[1,4,7,10],        amount:130300, country:"KR" },
+    { name:"해외 배당주 D", color:"#C792EA", months:[2,5,8,11],       amount:58000, country:"US" }
+  ];
+  var monthTotals = [];
+  for (var m=1; m<=12; m++){
+    var tot = 0, dots = [];
+    holdings.forEach(function(h){ if (h.months.indexOf(m) > -1){ tot += h.amount; dots.push(h.color); } });
+    monthTotals.push({ m:m, total:tot, dots:dots });
+  }
+  var yearTotal = monthTotals.reduce(function(a,b){ return a + b.total; }, 0);
+  var minTotal = Math.min.apply(null, monthTotals.map(function(x){ return x.total; }));
+
+  var monthsEl = document.getElementById("months");
+  var monthEls = monthTotals.map(function(mt){
+    var d = document.createElement("div");
+    d.className = "month" + (mt.total === minTotal ? " low-cand" : "");
+    d.innerHTML = '<span class="m">' + mt.m + '월</span><div class="dots">' +
+      mt.dots.map(function(c){ return '<span class="dot" style="background:' + c + '"></span>'; }).join("") +
+      '</div><span class="v num">₩' + won(mt.total) + '</span>';
+    monthsEl.appendChild(d);
+    return d;
+  });
+  document.getElementById("legend").innerHTML = holdings.map(function(h){
+    return '<span><i style="background:' + h.color + '"></i>' + h.name + '</span>';
+  }).join("");
+
+  var calSection = document.getElementById("calendar");
+  var steps = calSection.querySelectorAll(".step");
+  var calTotal = document.getElementById("calTotal");
+
+  function renderCalendar(p){
+    // 0–0.15: step1 (nothing filled yet → dots appear), 0.15–0.75: months fill, 0.75–1: low months highlighted
+    var fill = clamp((p - 0.12) / 0.6, 0, 1);
+    var shown = Math.round(fill * 12);
+    var sum = 0;
+    monthEls.forEach(function(el,i){
+      var on = i < shown;
+      el.classList.toggle("on", on);
+      if (on) sum += monthTotals[i].total;
+    });
+    var lowOn = p >= 0.78;
+    monthEls.forEach(function(el){ el.classList.toggle("low", lowOn && el.classList.contains("low-cand")); });
+    calTotal.textContent = "₩" + won(sum);
+    var stepIdx = p < 0.12 ? 0 : (p < 0.78 ? 1 : 2);
+    steps.forEach(function(s,i){ s.classList.toggle("active", i === stepIdx); });
+  }
+
+  /* ---------- Growth chart (scrub) ---------- */
+  var MONTHLY = 500000, YIELD = 0.04, YEARS = 20;
+  var seriesA = [0], seriesB = [0];
+  (function(){
+    var a = 0, b = 0, r = YIELD / 12;
+    for (var i=1; i<=YEARS*12; i++){
+      a = a * (1 + r) + MONTHLY;
+      b = b + MONTHLY;
+      if (i % 12 === 0){ seriesA.push(a); seriesB.push(b); }
+    }
+  })();
+
+  var W, H, PL, PR = 16, PT = 20, PB = 40;
+  var YMAX = 200000000;
+  var xOf = function(yr){ return PL + (W - PL - PR) * (yr / YEARS); };
+  var yOf = function(v){ return PT + (H - PT - PB) * (1 - v / YMAX); };
+  function pathOf(arr){
+    return arr.map(function(v,i){ return (i ? "L" : "M") + xOf(i).toFixed(1) + " " + yOf(v).toFixed(1); }).join(" ");
+  }
+  var NS = "http://www.w3.org/2000/svg";
+  var svg = document.getElementById("chart");
+  var gridY = document.getElementById("gridY"), axisY = document.getElementById("axisY"), axisX = document.getElementById("axisX");
+  var lineA = document.getElementById("lineA"), lineB = document.getElementById("lineB");
+  var areaA = document.getElementById("areaA"), headA = document.getElementById("headA");
+  var clipRect = document.getElementById("clipRect");
+  var lenA = 0, lenB = 0, layout = "";
+
+  function buildChart(){
+    var narrow = svg.clientWidth < 600;
+    var key = narrow ? "n" : "w";
+    // text size in user units so it renders ~12px on screen whatever the scale
+    if (key !== layout){
+      layout = key;
+      W = narrow ? 600 : 900; H = narrow ? 460 : 380; PL = narrow ? 96 : 70;
+      svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+      clipRect.setAttribute("height", H);
+      gridY.innerHTML = ""; axisY.innerHTML = ""; axisX.innerHTML = "";
+      [0, 50000000, 100000000, 150000000, 200000000].forEach(function(v){
+        var ln = document.createElementNS(NS, "line");
+        ln.setAttribute("x1", PL); ln.setAttribute("x2", W - PR);
+        ln.setAttribute("y1", yOf(v)); ln.setAttribute("y2", yOf(v));
+        gridY.appendChild(ln);
+        var tx = document.createElementNS(NS, "text");
+        tx.setAttribute("x", PL - 12); tx.setAttribute("y", yOf(v) + 4); tx.setAttribute("text-anchor", "end");
+        tx.textContent = v === 0 ? "0" : (v / 1e8) + "억";
+        axisY.appendChild(tx);
+      });
+      [0,5,10,15,20].forEach(function(yr){
+        var tx = document.createElementNS(NS, "text");
+        tx.setAttribute("x", xOf(yr)); tx.setAttribute("y", H - 12);
+        tx.setAttribute("text-anchor", yr === 0 ? "start" : (yr === 20 ? "end" : "middle"));
+        tx.textContent = yr + "년";
+        axisX.appendChild(tx);
+      });
+      lineA.setAttribute("d", pathOf(seriesA));
+      lineB.setAttribute("d", pathOf(seriesB));
+      areaA.setAttribute("d", pathOf(seriesA) + " L" + xOf(YEARS) + " " + yOf(0) + " L" + xOf(0) + " " + yOf(0) + " Z");
+      lenA = lineA.getTotalLength(); lenB = lineB.getTotalLength();
+      lineA.style.strokeDasharray = lenA; lineB.style.strokeDasharray = lenB;
+    }
+    // meet-scaling: whichever side limits the drawing decides the scale
+    var scale = Math.max(W / Math.max(svg.clientWidth, 1), H / Math.max(svg.clientHeight, 1));
+    var fs = Math.min(13 * scale, 30);
+    [axisX, axisY].forEach(function(g){ g.style.fontSize = fs + "px"; });
+    lineA.style.strokeWidth = Math.min(3.5 * scale, 8);
+    lineB.style.strokeWidth = Math.min(2.5 * scale, 6);
+    headA.setAttribute("r", Math.min(6 * scale, 12));
+    headA.setAttribute("stroke-width", Math.min(3 * scale, 6));
+  }
+
+  var yearNow = document.getElementById("yearNow"), valA = document.getElementById("valA"),
+      valB = document.getElementById("valB"), valC = document.getElementById("valC");
+
+  // Find path length at a given x (binary search; path x is monotonic)
+  function lengthAtX(path, total, x){
+    var lo = 0, hi = total;
+    for (var k=0; k<24; k++){
+      var mid = (lo + hi) / 2;
+      if (path.getPointAtLength(mid).x < x) lo = mid; else hi = mid;
+    }
+    return hi;
+  }
+
+  var growthSection = document.getElementById("growth");
+  function renderGrowth(p){
+    var g = clamp((p - 0.08) / 0.8, 0, 1);       // hold a little at start and end
+    var t = g * YEARS;
+    var x = xOf(t);
+    var la = lengthAtX(lineA, lenA, x), lb = lengthAtX(lineB, lenB, x);
+    lineA.style.strokeDashoffset = lenA - la;
+    lineB.style.strokeDashoffset = lenB - lb;
+    clipRect.setAttribute("width", x);
+    var pt = lineA.getPointAtLength(la);
+    headA.setAttribute("cx", pt.x); headA.setAttribute("cy", pt.y);
+    headA.style.opacity = g > 0 ? 1 : 0;
+    var yr = Math.floor(t + 1e-9);
+    var a = seriesA[yr], b = seriesB[yr];
+    yearNow.textContent = yr;
+    valA.textContent = korMoney(a);
+    valB.textContent = korMoney(b);
+    valC.textContent = korMoney(a * YIELD / 12);
+  }
+
+
+  /* ---------- Bento: donut + goal ---------- */
+  var sectors = [
+    { name:"리츠", pct:30, color:"#6EA8FE" }, { name:"금융", pct:25, color:"#2FD47A" },
+    { name:"통신", pct:20, color:"#F5C451" }, { name:"에너지", pct:15, color:"#C792EA" },
+    { name:"기타", pct:10, color:"#8A948F" }
+  ];
+  var segG = document.getElementById("donutSegs"), acc = 0, segEls = [];
+  sectors.forEach(function(sc, i){
+    var c = document.createElementNS(NS, "circle");
+    c.setAttribute("class", "seg"); c.setAttribute("cx", 21); c.setAttribute("cy", 21); c.setAttribute("r", 15.9155);
+    c.setAttribute("pathLength", 100); c.setAttribute("stroke", sc.color);
+    c.style.strokeDashoffset = -acc; c.style.transitionDelay = (200 + i * 120) + "ms";
+    segG.appendChild(c); segEls.push({ el:c, pct:sc.pct }); acc += sc.pct;
+  });
+  document.getElementById("donutLegend").innerHTML = sectors.map(function(sc){
+    return '<span><i style="background:' + sc.color + '"></i>' + sc.name + ' ' + sc.pct + '%</span>';
+  }).join("");
+  // monthly average from the calendar data, so every number on the page agrees
+  var GOAL = 1000000, avgMonthly = yearTotal / 12, goalPct = avgMonthly / GOAL * 100;
+  var goalBar = document.getElementById("goalBar"), goalNow = document.getElementById("goalNow");
+  goalBar.setAttribute("aria-valuenow", goalPct.toFixed(1));
+  function playBento(card){
+    if (card.classList.contains("c-donut")) segEls.forEach(function(s){ s.el.style.strokeDasharray = (s.pct - 0.6) + " " + (100 - s.pct + 0.6); });
+    if (card.classList.contains("c-goal")){
+      goalBar.firstElementChild.style.width = goalPct.toFixed(1) + "%";
+      countUp(goalNow, avgMonthly, 1200, "₩");
+    }
+  }
+  var bentoCards = document.querySelectorAll(".bento .card");
+  if (reduced || !("IntersectionObserver" in window)) {
+    bentoCards.forEach(playBento);
+  } else {
+    var bio = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ if (e.isIntersecting){ playBento(e.target); bio.unobserve(e.target); } });
+    }, { threshold: 0.3 });
+    bentoCards.forEach(function(c){ bio.observe(c); });
+  }
+
+  /* ---------- Dividend withholding tax (Korean resident, general account) ----------
+     Rule used by Korean brokers: tax is first withheld abroad at the local rate.
+     If that is below Korea's 14% income tax, the difference is withheld again here,
+     plus local income tax of 10% of that difference. If it is 14% or more, nothing is added.
+       domestic extra = max(0, 14 - local) x 1.1
+     Rates are per the issuer's country of incorporation, not the exchange it lists on.
+     Not modelled: comprehensive taxation above KRW 20M/yr of financial income,
+     foreign tax credit at filing, ISA/pension accounts, the 2026 high-dividend separate-taxation regime. */
+  var KR_INCOME_TAX = 14, KR_LOCAL_SURTAX = 0.1;
+  var COUNTRIES = {
+    KR: { label: "한국",   local: 0 },
+    US: { label: "미국",   local: 15 },      // Korea-US treaty rate
+    JP: { label: "일본",   local: 15.315 },  // listed shares: 15% + reconstruction surtax
+    CN: { label: "중국",   local: 10 },
+    SG: { label: "싱가포르", local: 0 }       // no dividend withholding locally
+  };
+  function taxOf(code){
+    var c = COUNTRIES[code] || COUNTRIES.KR;
+    var extra = Math.max(0, KR_INCOME_TAX - c.local) * (1 + KR_LOCAL_SURTAX);
+    extra = Math.round(extra * 1000) / 1000;                 // 4.4000000001 -> 4.4
+    return { local: c.local, domestic: extra, total: Math.round((c.local + extra) * 1000) / 1000 };
+  }
+  function pct(n){ return (Math.round(n * 1000) / 1000) + "%"; }
+
+  /* ---------- Calculator ---------- */
+  function simulate(monthly, yieldPct, years, reinvest, taxPct){
+    var r = yieldPct / 100 / 12, keep = 1 - (taxPct || 0) / 100;
+    var asset = 0, principal = 0, cumDiv = 0, goalYear = null;
+    for (var i = 1; i <= years * 12; i++){
+      var div = asset * r * keep;           // dividend paid this month (after tax if on)
+      cumDiv += div;
+      asset += (reinvest ? div : 0) + monthly;
+      principal += monthly;
+      if (goalYear === null && asset * r * keep >= GOAL) goalYear = Math.ceil(i / 12);
+    }
+    return { asset: asset, principal: principal, cumDiv: cumDiv, monthlyDiv: asset * r * keep,
+             monthlyDivGross: asset * r, goalYear: goalYear };
+  }
+  var inM = document.getElementById("inMonthly"), inY = document.getElementById("inYield"),
+      inN = document.getElementById("inYears"), inR = document.getElementById("inReinvest"), inT = document.getElementById("inTax");
+  function setFill(el){ el.style.setProperty("--fill", ((el.value - el.min) / (el.max - el.min) * 100) + "%"); }
+  function calc(){
+    var m = +inM.value, y = +inY.value, n = +inN.value;
+    [inM, inY, inN].forEach(setFill);
+    document.getElementById("oMonthly").textContent = korMoney(m);
+    document.getElementById("oYield").textContent = y.toFixed(1) + "%";
+    document.getElementById("oYears").textContent = n + "년";
+    var taxed = inT.value !== "none", rate = taxed ? taxOf(inT.value).total : 0;
+    var res = simulate(m, y, n, inR.checked, rate);
+    document.getElementById("oPeriodLabel").textContent = n + "년 후 예상 월 배당" +
+      (taxed ? " (세후 · " + COUNTRIES[inT.value].label + " " + pct(rate) + ")" : " (세전)");
+    document.getElementById("oMonthlyDiv").textContent = korMoney(res.monthlyDiv);
+    document.getElementById("oSub").textContent = taxed
+      ? "세전 " + won(res.monthlyDivGross) + "원 − 세금 " + won(res.monthlyDivGross - res.monthlyDiv) + "원"
+      : "연간 약 " + korMoney(res.monthlyDiv * 12);
+    document.getElementById("oPrincipal").textContent = korMoney(res.principal);
+    document.getElementById("oAsset").textContent = korMoney(res.asset);
+    document.getElementById("oCumDiv").textContent = korMoney(res.cumDiv);
+    document.getElementById("oGoal").textContent = res.goalYear ? res.goalYear + "년차 달성" : n + "년 내 미달성";
+    return res;
+  }
+  [inM, inY, inN, inR, inT].forEach(function(el){ el.addEventListener("input", calc); el.addEventListener("change", calc); });
+  calc();
+
+
+
+  /* ---------- FAQ accordion ---------- */
+  document.querySelectorAll(".faq-q").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var open = btn.getAttribute("aria-expanded") !== "true";
+      btn.setAttribute("aria-expanded", open);
+      document.getElementById(btn.getAttribute("aria-controls")).classList.toggle("open", open);
+    });
+  });
+
+  /* ---------- Web demo ---------- */
+  var FREQ = { m:[1,2,3,4,5,6,7,8,9,10,11,12], q1:[1,4,7,10], q2:[2,5,8,11], q3:[3,6,9,12], h:[6,12] };
+  var FREQ_LABEL = { m:"매월", q1:"1·4·7·10월", q2:"2·5·8·11월", q3:"3·6·9·12월", h:"6·12월" };
+  var PALETTE = ["#2FD47A","#F5C451","#6EA8FE","#C792EA","#FF8A65","#4DD0E1","#F48FB1","#AED581"];
+  var STORE_KEY = "rootfolio-demo-v2", MAX_HOLD = 30, MAX_AMT = 100000000;
+  function sample(){
+    return holdings.map(function(h, i){
+      var f = h.months.length === 12 ? "m" : (h.months[0] === 1 ? "q1" : (h.months[0] === 2 ? "q2" : "q3"));
+      return { id: "s" + i, name: h.name, country: h.country, freq: f, month: null, amount: h.amount };
+    });
+  }
+  function monthsOf(h){ return h.freq === "y" ? [h.month] : FREQ[h.freq]; }
+  function freqText(h){ return h.freq === "y" ? h.month + "월 (연 1회)" : FREQ_LABEL[h.freq]; }
+  function valid(h){
+    return h && typeof h.name === "string" && h.name.trim() && h.name.length <= 20 &&
+      Object.prototype.hasOwnProperty.call(COUNTRIES, h.country) &&
+      (FREQ[h.freq] || (h.freq === "y" && h.month >= 1 && h.month <= 12)) &&
+      Number.isInteger(h.amount) && h.amount > 0 && h.amount <= MAX_AMT;
+  }
+
+  /* ---------- Storage layer ----------
+     The demo talks to storage only through this interface:
+       list()          -> Promise<Holding[] | null>   (null = nothing saved yet)
+       add(holding)    -> Promise<Holding>            (returns the saved record)
+       remove(id)      -> Promise<void>
+       replaceAll(arr) -> Promise<Holding[]>
+       persistent      -> boolean (false = data lives only until the tab closes)
+     To move to a real backend (e.g. Supabase + login), write an adapter with the
+     same five members that calls the API, and swap it in at `var store = ...`.
+     Nothing else in the demo needs to change. */
+  function createLocalAdapter(key){
+    var memory = null, ok = true;
+    try { localStorage.setItem(key + "-probe", "1"); localStorage.removeItem(key + "-probe"); }
+    catch(e){ ok = false; }                       // e.g. storage blocked: fall back to memory
+    function read(){
+      if (!ok) return memory;
+      try { var raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; }
+      catch(e){ return null; }                    // corrupted JSON -> treat as empty
+    }
+    function write(list){
+      if (!ok){ memory = list; return; }
+      try { localStorage.setItem(key, JSON.stringify(list)); }
+      catch(e){ ok = false; memory = list; adapter.persistent = false; }   // quota or blocked mid-session
+    }
+    function clean(arr){ return Array.isArray(arr) ? arr.filter(valid).slice(0, MAX_HOLD) : null; }
+    var adapter = {
+      persistent: ok,
+      list: function(){ return Promise.resolve(clean(read())); },
+      add: function(h){
+        var arr = clean(read()) || [];
+        // a server would assign the id; locally we make one
+        var saved = Object.assign({}, h, { id: "h" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) });
+        arr.push(saved); write(arr); return Promise.resolve(saved);
+      },
+      remove: function(id){
+        write((clean(read()) || []).filter(function(x){ return x.id !== id; }));
+        return Promise.resolve();
+      },
+      replaceAll: function(list){ write(list.slice()); return Promise.resolve(list.slice()); }
+    };
+    return adapter;
+  }
+  var store = createLocalAdapter(STORE_KEY);
+  var state = [];
+  var selMonth = new Date().getMonth() + 1;
+
+  function monthly(list){
+    var out = [];
+    for (var m = 1; m <= 12; m++){
+      var items = list.filter(function(h){ return monthsOf(h).indexOf(m) > -1; });
+      out.push({ m: m, items: items,
+        total: items.reduce(function(a, h){ return a + h.amount; }, 0),
+        net: items.reduce(function(a, h){ return a + netOf(h); }, 0) });
+    }
+    return out;
+  }
+  function netOf(h){ return Math.round(h.amount * (1 - taxOf(h.country).total / 100)); }
+  function colorOf(i){ return PALETTE[i % PALETTE.length]; }
+  function esc(t){ var d = document.createElement("div"); d.textContent = t; return d.innerHTML; }
+
+  var toastT;
+  function toast(msg){
+    var el = document.getElementById("toastMsg");
+    el.textContent = msg; el.classList.add("show");
+    clearTimeout(toastT); toastT = setTimeout(function(){ el.classList.remove("show"); }, 1800);
+  }
+
+  function renderHome(){
+    var p = document.getElementById("panel-home");
+    if (!state.length){
+      p.innerHTML = '<div class="empty">아직 추가한 종목이 없어요.<br><button class="btn btn-primary btn-sm" data-go="hold">종목 추가하러 가기</button></div>';
+      return;
+    }
+    var mo = monthly(state);
+    var yearNet = mo.reduce(function(a, x){ return a + x.net; }, 0);
+    var yearGross = mo.reduce(function(a, x){ return a + x.total; }, 0);
+    var now = new Date().getMonth() + 1, cur = mo[now - 1];
+    var goalP = Math.min(yearNet / 12 / GOAL * 100, 100);
+    var upcoming = [];
+    for (var k = 0; k < 12 && upcoming.length < 3; k++){
+      var mm = ((now - 1 + k) % 12) + 1;
+      mo[mm - 1].items.forEach(function(h){ if (upcoming.length < 3) upcoming.push({ m: mm, h: h }); });
+    }
+    p.innerHTML =
+      '<div class="kpi"><small>' + now + '월 예상 실수령 (세후)</small><div class="big num">₩' + won(cur.net) + '</div>' +
+      '<small class="num">세전 ₩' + won(cur.total) + ' · 세금 ₩' + won(cur.total - cur.net) + '</small></div>' +
+      '<div class="kpi-row">' +
+        '<div><small>연간 실수령</small><b class="num">₩' + won(yearNet) + '</b></div>' +
+        '<div><small>연간 세금 (국가별)</small><b class="num" style="color:var(--danger)">₩' + won(yearGross - yearNet) + '</b></div>' +
+      '</div>' +
+      '<small style="font-size:12px;color:var(--muted)">월 배당 목표 ₩1,000,000 (세후 월평균 기준) · ' + goalP.toFixed(1) + '%</small>' +
+      '<div class="goalbar" style="margin-top:8px" role="progressbar" aria-label="월 배당 목표 달성률" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + goalP.toFixed(1) + '"><span style="width:' + goalP.toFixed(1) + '%"></span></div>' +
+      '<h4>다가오는 배당 (세후)</h4><div class="next-list">' +
+      upcoming.map(function(u){
+        return '<div class="next-item"><div>' + esc(u.h.name) + '<small>' + u.m + '월 지급' + (u.m === now ? ' · 이번 달' : '') + ' · ' + COUNTRIES[u.h.country].label + ' ' + pct(taxOf(u.h.country).total) + '</small></div><b class="num">₩' + won(netOf(u.h)) + '</b></div>';
+      }).join("") + '</div>';
+  }
+
+  function renderCal(){
+    var p = document.getElementById("panel-cal");
+    var mo = monthly(state);
+    if (!state.length){ p.innerHTML = '<div class="empty">종목을 추가하면 캘린더가 채워져요.</div>'; return; }
+    var nonzero = mo.filter(function(x){ return x.net > 0; }).map(function(x){ return x.net; });
+    var minT = nonzero.length ? Math.min.apply(null, nonzero) : 0;
+    var maxT = Math.max.apply(null, mo.map(function(x){ return x.net; }));
+    var html = '<div class="dmonths">' + mo.map(function(x){
+      var cls = "dmonth" + (x.m === selMonth ? " sel" : "") + (x.net === 0 ? " zero" : (x.net === minT && minT < maxT ? " low" : ""));
+      return '<button class="' + cls + '" data-m="' + x.m + '" aria-pressed="' + (x.m === selMonth) + '"><span class="m">' + x.m + '월</span><span class="v num">' + (x.net ? "₩" + won(x.net) : "없음") + '</span></button>';
+    }).join("") + '</div>';
+    var cur = mo[selMonth - 1];
+    html += '<div class="month-detail" aria-live="polite"><b>' + selMonth + '월 상세 (세후)</b>' +
+      (cur.items.length ? cur.items.map(function(h){
+          var t = taxOf(h.country);
+          return '<div class="row"><span>' + esc(h.name) + '<small style="display:block;color:var(--muted);font-size:11px">' +
+            (h.country === "KR" ? '국내 ' + pct(t.total)
+              : COUNTRIES[h.country].label + ' 현지 ' + pct(t.local) + (t.domestic ? ' + 국내 ' + pct(t.domestic) : ' · 국내 추가 없음')) +
+            '</small></span><span class="num" style="text-align:right">₩' + won(netOf(h)) + '<small style="display:block;color:var(--muted);font-size:11px">세전 ₩' + won(h.amount) + '</small></span></div>';
+        }).join("") +
+        '<div class="row"><b>합계</b><b class="num">₩' + won(cur.net) + '</b></div>'
+      : '<div class="row"><span style="color:var(--muted)">이 달에는 배당이 없어요</span></div>') + '</div>';
+    if (minT && minT < maxT) html += '<p class="note" style="margin-top:10px">금액은 세후 기준 · 빨간 테두리: 배당이 가장 적은 달</p>';
+    p.innerHTML = html;
+  }
+
+  function renderHold(){
+    var list = document.getElementById("holdList");
+    list.innerHTML = state.length ? state.map(function(h, i){
+      return '<div class="hold"><span class="sw" style="background:' + colorOf(i) + '"></span><div class="info"><b>' + esc(h.name) + '</b><small>' + COUNTRIES[h.country].label + ' · ' + freqText(h) + ' · 세율 ' + pct(taxOf(h.country).total) + '</small></div><span class="amt num" style="text-align:right">₩' + won(netOf(h)) + '<small style="display:block;color:var(--muted);font-size:11px;font-weight:400">세전 ₩' + won(h.amount) + '</small></span><button class="icon-btn" data-del="' + esc(h.id) + '" aria-label="' + esc(h.name) + ' 삭제">✕</button></div>';
+    }).join("") : '<div class="empty" style="padding:24px">보유 종목이 없어요. 아래에서 추가해 보세요.</div>';
+    var presets = [
+      { name:"미국 배당주 E", country:"US", freq:"q3", amount:52000 }, { name:"월배당 ETF F", country:"KR", freq:"m", amount:23000 },
+      { name:"중국 배당주 G", country:"CN", freq:"y", month:7, amount:88000 }, { name:"일본 배당주 H", country:"JP", freq:"h", amount:40000 }
+    ];
+    document.getElementById("presetChips").innerHTML = presets.map(function(pr, i){
+      return '<button class="chip" type="button" data-preset="' + i + '">+ ' + pr.name + '</button>';
+    }).join("");
+    document.getElementById("presetChips").__presets = presets;
+  }
+
+  function renderAll(){ renderHome(); renderCal(); renderHold(); }
+
+  // tabs (roving tabindex, arrow keys)
+  var tabs = Array.prototype.slice.call(document.querySelectorAll(".app-tabs [role=tab]"));
+  function selectTab(id, focus){
+    tabs.forEach(function(t){
+      var on = t.id === "tab-" + id;
+      t.setAttribute("aria-selected", on); t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute("aria-controls")).hidden = !on;
+      if (on && focus) t.focus();
+    });
+  }
+  tabs.forEach(function(t, i){
+    t.addEventListener("click", function(){ selectTab(t.id.slice(4)); });
+    t.addEventListener("keydown", function(e){
+      if (e.key === "ArrowRight" || e.key === "ArrowLeft"){
+        var n = tabs[(i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length];
+        selectTab(n.id.slice(4), true); e.preventDefault();
+      }
+    });
+  });
+
+  // form
+  var fName = document.getElementById("fName"), fFreq = document.getElementById("fFreq"),
+      fMonth = document.getElementById("fMonth"), fAmt = document.getElementById("fAmt");
+  for (var mi = 1; mi <= 12; mi++){ var o = document.createElement("option"); o.value = mi; o.textContent = mi + "월"; fMonth.appendChild(o); }
+  fMonth.value = 4;
+  fFreq.addEventListener("change", function(){ document.getElementById("fMonthWrap").hidden = fFreq.value !== "y"; });
+  fAmt.addEventListener("input", function(){
+    var digits = fAmt.value.replace(/[^0-9]/g, "").replace(/^0+/, "").slice(0, 9);
+    fAmt.value = digits ? (+digits).toLocaleString("ko-KR") : "";
+  });
+  function setErr(input, errId, msg){
+    document.getElementById(errId).textContent = msg;
+    input.setAttribute("aria-invalid", msg ? "true" : "false");
+  }
+  function refresh(){
+    return store.list().then(function(list){ state = list || []; renderAll(); });
+  }
+  function addHolding(h){
+    if (state.length >= MAX_HOLD){ toast("종목은 최대 " + MAX_HOLD + "개까지 추가할 수 있어요"); return Promise.resolve(false); }
+    return store.add(h).then(refresh).then(function(){ return true; })
+      .catch(function(){ toast("저장하지 못했어요. 다시 시도해 주세요"); return false; });
+  }
+  document.getElementById("addForm").addEventListener("submit", function(e){
+    e.preventDefault();
+    var name = fName.value.trim(), amt = parseInt(fAmt.value.replace(/[^0-9]/g, ""), 10);
+    var ok = true;
+    if (!name){ setErr(fName, "eName", "종목 이름을 입력해 주세요."); ok = false; }
+    else if (state.some(function(h){ return h.name === name; })){ setErr(fName, "eName", "이미 추가된 이름이에요."); ok = false; }
+    else setErr(fName, "eName", "");
+    if (!amt){ setErr(fAmt, "eAmt", "1회 지급액을 입력해 주세요."); ok = false; }
+    else if (amt > MAX_AMT){ setErr(fAmt, "eAmt", "1억 원 이하로 입력해 주세요."); ok = false; }
+    else setErr(fAmt, "eAmt", "");
+    if (!ok){ (document.querySelector('.add-form [aria-invalid="true"]') || fName).focus(); return; }
+    var h = { name: name, country: document.getElementById("fCountry").value, freq: fFreq.value, month: fFreq.value === "y" ? +fMonth.value : null, amount: amt };
+    addHolding(h).then(function(done){
+      if (done){ fName.value = ""; fAmt.value = ""; toast(name + " 추가됨 · 캘린더에 반영했어요"); fName.focus(); }
+    });
+  });
+
+  // delegated clicks
+  document.getElementById("demo-view").addEventListener("click", function(e){
+    var t = e.target.closest("button"); if (!t) return;
+    if (t.dataset.del){
+      var idx = state.findIndex(function(h){ return h.id === t.dataset.del; });
+      if (idx > -1){ var nm = state[idx].name; store.remove(t.dataset.del).then(refresh).then(function(){ toast(nm + " 삭제됨"); }); }
+    } else if (t.dataset.preset){
+      var pr = document.getElementById("presetChips").__presets[+t.dataset.preset];
+      if (state.some(function(h){ return h.name === pr.name; })){ toast("이미 추가된 종목이에요"); return; }
+      addHolding({ name: pr.name, country: pr.country, freq: pr.freq, month: pr.month || null, amount: pr.amount })
+        .then(function(done){ if (done) toast(pr.name + " 추가됨"); });
+    } else if (t.dataset.m){
+      selMonth = +t.dataset.m; renderCal();
+      var b = document.querySelector('.dmonth[data-m="' + selMonth + '"]'); if (b) b.focus();
+    } else if (t.dataset.go){
+      selectTab(t.dataset.go, true);
+    } else if (t.id === "resetSample"){
+      store.replaceAll(sample()).then(refresh).then(function(){ toast("예시 데이터로 초기화했어요"); });
+    } else if (t.id === "clearAll"){
+      store.replaceAll([]).then(refresh).then(function(){ toast("모든 종목을 삭제했어요"); });
+    }
+  });
+  var storeNote = document.getElementById("storeNote");
+  store.list().then(function(list){ return list === null ? store.replaceAll(sample()) : list; })
+    .then(function(list){
+      state = list; renderAll();
+      if (!store.persistent) storeNote.textContent = "이 브라우저는 저장이 막혀 있어 탭을 닫으면 사라져요";
+    });
+
+  /* ---------- Routing (#demo) ---------- */
+  var mainEl = document.getElementById("top"), demoEl = document.getElementById("demo-view");
+  function route(){
+    var isDemo = location.hash === "#demo";
+    mainEl.hidden = isDemo; demoEl.hidden = !isDemo;
+    document.title = isDemo ? "Rootfolio 웹 체험판" : "Rootfolio — 매달 들어오는 두 번째 월급";
+    if (isDemo){ window.scrollTo(0, 0); renderAll(); return; }
+    buildChart(); update();
+    var target = location.hash && location.hash.length > 1 ? document.getElementById(location.hash.slice(1)) : null;
+    // instant jump: the section was hidden a moment ago, so smooth scrolling would start from the wrong place
+    if (target && target !== mainEl) target.scrollIntoView({ behavior: "instant" });
+    else if (location.hash === "#top") window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  window.addEventListener("hashchange", route);
+
+  /* ---------- Scroll loop ---------- */
+  function progressOf(el){
+    var r = el.getBoundingClientRect();
+    var total = r.height - window.innerHeight;
+    if (total <= 0) return 1;
+    return clamp(-r.top / total, 0, 1);
+  }
+  var ticking = false;
+  function update(){
+    ticking = false;
+    if (reduced){ renderCalendar(1); renderGrowth(1); return; }
+    renderCalendar(progressOf(calSection));
+    renderGrowth(progressOf(growthSection));
+  }
+  function onScroll(){ if (!ticking){ ticking = true; requestAnimationFrame(update); } }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", function(){ buildChart(); onScroll(); });
+  buildChart();
+  update();
+  if (location.hash === "#demo") route();
+
+  // test hook
+  window.__rootfolio = { seriesA: seriesA, seriesB: seriesB, yearTotal: yearTotal, monthTotals: monthTotals, update: update, simulate: simulate, calc: calc };
+})();
+</script>
+</body>
+</html>
